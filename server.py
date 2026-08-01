@@ -1,7 +1,9 @@
 import argparse
 from http.cookies import SimpleCookie
+import hmac
 import json
 import mimetypes
+import os
 import queue
 import re
 import threading
@@ -41,6 +43,8 @@ LOGIN_ATTEMPTS: Dict[str, List[float]] = {}
 LOGIN_ATTEMPTS_LOCK = threading.Lock()
 REGISTRATION_ATTEMPTS: Dict[str, List[float]] = {}
 REGISTRATION_ATTEMPTS_LOCK = threading.Lock()
+# 注册邀请码。留空则不校验（回到开放注册）。值来自环境变量 / .env 的 APP_INVITE_CODE。
+INVITE_CODE = str(os.getenv("APP_INVITE_CODE") or "").strip()
 
 FIGHT_RE = re.compile(r"分析 Fight .*?\((\d+)/(\d+)\)")
 COMPLETED_FIGHTS_RE = re.compile(r"已完成\s+(\d+)/(\d+)\s+场")
@@ -424,6 +428,14 @@ class AnalyzerHandler(BaseHTTPRequestHandler):
                     return self.json_error("注册次数过多，请一小时后再试。", HTTPStatus.TOO_MANY_REQUESTS)
                 REGISTRATION_ATTEMPTS[address] = attempts + [now]
             payload = self.read_json_body()
+            # 邀请码校验：未配置 INVITE_CODE 时保持开放注册；配置后必须完全匹配。
+            # 用 hmac.compare_digest 做定长比较，避免按字符比较泄露前缀信息。
+            if INVITE_CODE:
+                supplied = str(payload.get("inviteCode") or payload.get("invite_code") or "").strip()
+                if not supplied:
+                    return self.json_error("请填写邀请码。", HTTPStatus.FORBIDDEN)
+                if not hmac.compare_digest(supplied, INVITE_CODE):
+                    return self.json_error("邀请码不正确。", HTTPStatus.FORBIDDEN)
             user = AUTH.create_user(
                 str(payload.get("username") or ""),
                 str(payload.get("password") or ""),

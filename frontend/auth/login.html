@@ -27,7 +27,8 @@
   <form id="registerForm" class="hidden">
     <label>用户名<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label>
     <label>密码<input name="password" type="password" autocomplete="new-password" required minlength="12"></label>
-    <div class="hint">至少 12 位，并同时包含大写字母、小写字母和数字。新注册账号默认只有只读权限。</div>
+    <label>邀请码<input name="inviteCode" autocomplete="off" required></label>
+    <div class="hint">密码至少 12 位，并同时包含大写字母、小写字母和数字。注册需要邀请码，请向管理员索取。新注册账号默认只有只读权限。</div>
     <button class="primary">创建只读账号</button>
   </form>
   <div id="message" class="message" role="alert"></div>
